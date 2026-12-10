@@ -19,7 +19,6 @@ claude-skills/
 │   └── marketplace.json            # Marketplace registry
 ├── commands/                       # Slash commands (source files)
 ├── skills/                         # Shared skills directory
-│   ├── claude-md-refactoring/
 │   ├── doc-generator/
 │   ├── git-strategy/
 │   ├── maintaining-documentation/

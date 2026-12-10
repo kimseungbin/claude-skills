@@ -9,7 +9,6 @@ Claude Code skills are specialized prompt templates that extend Claude's capabil
 ## Available Skills
 
 - **conventional-commits** - Create commits following Conventional Commits specification with intelligent multi-commit splitting
-- **claude-md-refactoring** - Helps refactor CLAUDE.md files to separate AI instructions from human documentation
 - **maintaining-documentation** - Maintain documentation system (CLAUDE.md, README.md, docs/) synchronized with code changes. Supports multiple project types (CDK, React, Python) via implementation guides
 - **skill-creator** - Create new Claude Code skills following best practices and standardized structure
 - **git-strategy** - Manage git workflow for environment-based infrastructure deployments with rollback capabilities
@@ -19,7 +18,7 @@ Claude Code skills are specialized prompt templates that extend Claude's capabil
 
 This repository also includes example slash commands in the `commands/` directory:
 
-- **refactor-claude-md** - Invokes the claude-md-refactoring skill
+- **create-pr** - Create a pull request using the pull-request-management skill
 
 Commands are included automatically when installed via the marketplace.
 
@@ -129,11 +128,8 @@ claude install kimseungbin/claude-skills
 claude-skills/
 ├── .claude/
 │   ├── commands/                   # Copied commands (for testing in this repo)
-│   │   └── refactor-claude-md.md   # Copied from ../../commands/refactor-claude-md.md
 │   └── skills/                     # Symlinked skills (for testing in this repo)
-│       └── claude-md-refactoring@  # → ../../skills/claude-md-refactoring
 ├── commands/                       # Example slash commands (source files)
-│   └── refactor-claude-md.md       # Command that invokes claude-md-refactoring skill
 ├── docs/                           # Documentation
 │   ├── configuration.md            # Project-specific configuration guide
 │   └── getting-started.md          # Detailed setup instructions
@@ -143,10 +139,6 @@ claude-skills/
 │   │   ├── README.md
 │   │   ├── commit-rules.yaml
 │   │   └── commit-rules.template.yaml
-│   ├── claude-md-refactoring/
-│   │   ├── SKILL.md
-│   │   ├── decision-tree.md
-│   │   └── examples.md
 │   └── test-symlink-skill/
 │       └── SKILL.md
 ├── CLAUDE.md                       # AI instructions for this repository

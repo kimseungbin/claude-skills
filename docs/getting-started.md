@@ -25,7 +25,7 @@ Test that Claude Code can discover your skills:
 
 1. Open Claude Code in your project
 2. Check available skills with `/skills` command
-3. Test a skill: "Test if 'claude-md-refactoring' works"
+3. Test a skill: "Test if 'skill-creator' works"
 
 ### Step 3: Add Commands (Optional)
 
