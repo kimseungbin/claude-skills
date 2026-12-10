@@ -1,0 +1,35 @@
+<!--
+Line map for show_widget. Replace DATA with report.lineMap and MARKS with
+[startLine, endLine, 'stale' | 'move', 'label or empty'] for each finding.
+-->
+<div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--text-secondary);margin-bottom:6px">
+<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#B5D4F4"></span>under 1 month</span>
+<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#85B7EB"></span>1–3 months</span>
+<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#378ADD"></span>3–6 months</span>
+<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#185FA5"></span>over 6 months</span>
+<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:3px;background:#E24B4A"></span>stale</span>
+<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:3px;background:#7F77DD"></span>move out</span>
+</div>
+<svg id="strip" viewBox="0 0 680 150" width="100%" role="img" aria-label="One bar per CLAUDE.md line: height is length, color is age"><title>CLAUDE.md line map</title></svg>
+<script>
+const D = DATA, M = MARKS;
+const svg = document.getElementById('strip'), NS = 'http://www.w3.org/2000/svg', W = 680 / D.length, base = 104, H = 96;
+const col = a => a < 30 ? '#B5D4F4' : a < 90 ? '#85B7EB' : a < 180 ? '#378ADD' : '#185FA5';
+const el = (t, o) => { const e = document.createElementNS(NS, t); for (const k in o) e.setAttribute(k, o[k]); svg.appendChild(e); return e };
+el('line', { x1: 0, x2: 680, y1: base + 0.5, y2: base + 0.5, stroke: '#c3c2b7', 'stroke-width': 1 });
+const y100 = base - H * 100 / 600;
+el('line', { x1: 0, x2: 680, y1: y100, y2: y100, stroke: '#898781', 'stroke-width': 0.5, 'stroke-dasharray': '3 3' });
+el('text', { x: 678, y: y100 - 3, 'text-anchor': 'end', 'font-size': 11, fill: '#898781' }).textContent = '100 chars';
+D.forEach(([a, l], i) => {
+	if (!l) return;
+	const h = Math.max(1.5, H * Math.min(l, 600) / 600);
+	const r = el('rect', { x: i * W, y: base - h, width: Math.max(W - 0.3, 0.8), height: h, fill: col(a) });
+	const t = document.createElementNS(NS, 'title'); t.textContent = 'L' + (i + 1) + ': ' + l + ' chars, ' + a + 'd old'; r.appendChild(t);
+});
+M.forEach(([a, b, k, lab]) => {
+	const x = (a - 1) * W, w = Math.max((b - a + 1) * W, 3), c = k === 'stale' ? '#E24B4A' : '#7F77DD', y = k === 'stale' ? base + 6 : base + 13;
+	el('rect', { x, y, width: w, height: 4, rx: 1, fill: c });
+	if (lab) el('text', { x: x + w / 2, y: base + 30 + (k === 'move' ? 12 : 0), 'text-anchor': 'middle', 'font-size': 11, fill: '#898781' }).textContent = lab;
+});
+[1, Math.round(D.length / 3), Math.round(2 * D.length / 3), D.length].forEach(n => el('text', { x: Math.min((n - 1) * W, 672), y: 12, 'font-size': 11, fill: '#898781', 'text-anchor': n === D.length ? 'end' : 'start' }).textContent = 'L' + n);
+</script>
