@@ -34,9 +34,9 @@ To do it by hand, copy `config/samples/lint-gate.json` to `.claude/config/lint-g
 }
 ```
 
-Both keys are optional and there are **no defaults** — a command is only ever run because the project named it. In `format`, `{file}` is replaced by the edited path; without the placeholder the path is appended. Either way it is shell-quoted, since it arrives from a tool payload.
+Every key is optional and there are **no default commands** — one is only ever run because the project named it. In `format`, `{file}` is replaced by the edited path; without the placeholder the path is appended. Either way it is shell-quoted, since it arrives from a tool payload.
 
-`checks` run in list order, every one of them, and every failure is reported together.
+Every owed check runs, and every failure is reported together, in list order. Checks start in list order and run side by side, up to `concurrency` at once. Its default is half the machine's cores or one per 4 GB of memory, whichever is lower, since a typechecker holds a whole program and running more than fit in memory is slower than taking turns. Set `"concurrency": 1` when one check needs another's output, such as tests that read a build.
 
 | Field | | Meaning |
 | --- | --- | --- |
@@ -76,6 +76,16 @@ That makes `when` the way to keep a monorepo gate fast and fair. Write each chec
 ```
 
 A `typecheck:api` that only watches `workspaces/api/**` never runs when an edit to `shared` breaks `api` — the most common type error an agent introduces. `when` uses standard glob semantics: `**` does not reach a dotfile unless the glob names the dot.
+
+### A pass stands until something it covers changes
+
+A check that passed is not run again until a path its `when` matches changes: a newly recorded edit, or a file the session already edited that was modified or deleted on disk since. A turn that only answers a question therefore costs nothing, however much the session edited before it. A failing check runs at every Stop until it passes, and editing a check's definition discards its earlier pass.
+
+A pass is dated from when the run started, so an edit made while it ran counts as later. It belongs to one session and one teammate.
+
+The gate knows only about the session's own files. If a sibling session or a `git pull` breaks a unit after it passed here, the check finds it after the session's next matching edit. A pre-commit hook or CI covers the time between.
+
+This makes an accurate `when` matter more: a check whose `when` leaves out something it depends on keeps its pass when that changes.
 
 ### What counts as an edit
 

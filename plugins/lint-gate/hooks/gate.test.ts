@@ -684,6 +684,7 @@ describe('running a check', () => {
 
 	it('reports every failing check rather than stopping at the first', () => {
 		const project = makeProject({
+			concurrency: 1,
 			checks: [
 				{ name: 'typecheck:api', scope: 'program', command: 'printf api >> ran.txt; exit 1', when: 'packages/api/**' },
 				{ name: 'typecheck:admin', scope: 'program', command: 'printf admin >> ran.txt; exit 1', when: 'packages/admin/**' },
@@ -816,6 +817,126 @@ describe('repeating itself', () => {
 		touch(project, 'a.ts')
 		edit(project, 'a.ts')
 		assertSilent(settle(project))
+	})
+})
+
+describe('running checks side by side', () => {
+	/** Passes only if the other check is running at the same time. */
+	const meets = (mine: string, other: string) => `touch ${mine}; until [ -e ${other} ]; do sleep 0.02; done`
+
+	it('runs as many at once as concurrency allows', () => {
+		const project = makeProject({
+			concurrency: 2,
+			checks: [unitCheck(meets('one', 'two'), { name: 'one', timeoutSec: 10 }), unitCheck(meets('two', 'one'), { name: 'two', timeoutSec: 10 })],
+		})
+		touch(project, 'a.ts')
+		edit(project, 'a.ts')
+		assertSilent(settle(project))
+	})
+
+	it('never overlaps them when concurrency is 1', () => {
+		const alone = 'mkdir lock || exit 1; sleep 0.2; rmdir lock'
+		const project = makeProject({ concurrency: 1, checks: ['one', 'two', 'three'].map((name) => unitCheck(alone, { name })) })
+		touch(project, 'a.ts')
+		edit(project, 'a.ts')
+		assertSilent(settle(project))
+	})
+
+	it('reports failures in list order, whichever finished first', () => {
+		const project = makeProject({
+			concurrency: 2,
+			checks: [unitCheck('sleep 0.3; echo slow; exit 1', { name: 'slow' }), unitCheck('echo quick; exit 1', { name: 'quick' })],
+		})
+		touch(project, 'a.ts')
+		edit(project, 'a.ts')
+		assert.match(assertBlocked(settle(project)), /slow[\s\S]*quick/)
+	})
+})
+
+describe('not repeating a check that passed', () => {
+	const COUNTING = 'printf x >> ran.txt'
+	const runs = (project: Project, name = RAN): number => (evidence(project, name) ?? '').length
+
+	function passedProject(check: Record<string, unknown> = programCheck(COUNTING)): Project {
+		const project = makeProject({ checks: [check] })
+		touch(project, 'src/a.ts')
+		edit(project, 'src/a.ts')
+		assertSilent(settle(project))
+		assert.equal(runs(project), 1)
+		return project
+	}
+
+	it('skips it while nothing it covers has changed', () => {
+		const project = passedProject()
+		assertSilent(settle(project))
+		assert.equal(runs(project), 1)
+	})
+
+	it('runs it again after an edit it covers', () => {
+		const project = passedProject()
+		edit(project, 'src/a.ts')
+		settle(project)
+		assert.equal(runs(project), 2)
+	})
+
+	it('skips it after an edit outside its when', () => {
+		const project = passedProject(programCheck(COUNTING, { when: 'src/**' }))
+		touch(project, 'docs/b.md')
+		edit(project, 'docs/b.md')
+		settle(project)
+		assert.equal(runs(project), 1)
+	})
+
+	it('runs it again when a covered file changed on disk without a recorded edit', () => {
+		const project = passedProject()
+		touch(project, 'src/a.ts', 'changed\n')
+		settle(project)
+		assert.equal(runs(project), 2)
+	})
+
+	it('runs it again when a covered file was deleted', () => {
+		const project = makeProject({ checks: [programCheck(COUNTING)] })
+		for (const file of ['src/a.ts', 'src/b.ts']) {
+			touch(project, file)
+			edit(project, file)
+		}
+		settle(project)
+		remove(project, 'src/b.ts')
+		settle(project)
+		assert.equal(runs(project), 2)
+	})
+
+	it('runs it again when a file changed while it was running', () => {
+		const project = passedProject(programCheck(`${COUNTING}; touch src/a.ts`))
+		settle(project)
+		assert.equal(runs(project), 2)
+	})
+
+	it('runs it again when its definition changed', () => {
+		const project = passedProject()
+		writeConfig(project, { checks: [programCheck(`${COUNTING}; true`)] })
+		settle(project)
+		assert.equal(runs(project), 2)
+	})
+
+	it('runs a failed check again, and not the ones that passed beside it', () => {
+		const project = makeProject({
+			checks: [unitCheck(COUNTING, { name: 'passing' }), unitCheck('printf x >> failed.txt; exit 1', { name: 'failing' })],
+		})
+		touch(project, 'a.ts')
+		edit(project, 'a.ts')
+		assertBlocked(settle(project))
+		settle(project)
+		assert.equal(runs(project), 1)
+		assert.equal(runs(project, 'failed.txt'), 2)
+	})
+
+	it('does not let one teammate’s pass stand for another’s edits', () => {
+		const project = makeProject({ checks: [programCheck(COUNTING)] })
+		touch(project, 'a.ts')
+		for (const teammate_name of ['one', 'two']) edit(project, 'a.ts', { teammate_name })
+		for (const teammate_name of ['one', 'two']) settle(project, 'TeammateIdle', { teammate_name })
+		assert.equal(runs(project), 2)
 	})
 })
 

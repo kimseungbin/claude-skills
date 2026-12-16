@@ -18,12 +18,16 @@ import os from 'node:os'
 
 import {
 	conclude,
+	defaultConcurrency,
 	formatCommand,
 	judgeByExit,
 	judgeEdited,
+	matchesWhen,
+	passKey,
 	planChecks,
 	resolveConfig,
 	rootRelative,
+	stillPasses,
 	testVerdict,
 	verdictAsResult,
 	watchCommand,
@@ -104,26 +108,65 @@ function loadConfig(cwd: string): LoadedConfig {
 // processes
 // ---------------------------------------------------------------------------
 
-function run(command: string, cwd: string, timeoutMs: number): RunOutcome {
-	const child = spawnSync(command, {
-		cwd,
-		shell: true,
-		encoding: 'utf8',
-		stdio: ['ignore', 'pipe', 'pipe'],
-		timeout: timeoutMs,
-		maxBuffer: 64 * 1024 * 1024,
-	})
-	const stdout = child.stdout ?? ''
-	const stderr = child.stderr ?? ''
+const MAX_OUTPUT_BYTES = 64 * 1024 * 1024
 
-	if (child.error) {
-		const code = (child.error as NodeJS.ErrnoException).code
-		if (code === 'ETIMEDOUT') return { ran: false, why: `timed out after ${Math.round(timeoutMs / 1000)} s`, stdout, stderr }
-		if (code === 'ENOENT' && !existsSync(cwd)) return { ran: false, why: `could not start: the run directory ${cwd} does not exist`, stdout, stderr }
-		return { ran: false, why: `could not start: ${child.error.message}`, stdout, stderr }
+/** Run a command to its end. Never rejects: a command that cannot be spawned is an outcome. */
+function run(command: string, cwd: string, timeoutMs: number): Promise<RunOutcome> {
+	return new Promise<RunOutcome>((resolve) => {
+		const out: Buffer[] = []
+		const err: Buffer[] = []
+		let bytes = 0
+		/** Why the gate itself ended the run, which outranks the signal that did it. */
+		let stopped: string | null = null
+		const finish = (verdict: { ran: true; exitCode: number } | { ran: false; why: string }): void => {
+			clearTimeout(timer)
+			resolve({ ...verdict, stdout: Buffer.concat(out).toString('utf8'), stderr: Buffer.concat(err).toString('utf8') })
+		}
+
+		const child = spawn(command, { cwd, shell: true, stdio: ['ignore', 'pipe', 'pipe'] })
+
+		// The pipes are closed as well as the shell killed: a grandchild that
+		// outlives the shell still holds them, and `close` would wait for it.
+		const stop = (why: string): void => {
+			if (stopped !== null) return
+			stopped = why
+			child.kill('SIGTERM')
+			child.stdout.destroy()
+			child.stderr.destroy()
+		}
+		const timer = setTimeout(() => stop(`timed out after ${Math.round(timeoutMs / 1000)} s`), timeoutMs)
+		const collect = (chunks: Buffer[]) => (chunk: Buffer): void => {
+			bytes += chunk.length
+			if (bytes > MAX_OUTPUT_BYTES) stop('was stopped: it wrote more than 64 MB of output')
+			else chunks.push(chunk)
+		}
+		child.stdout.on('data', collect(out))
+		child.stderr.on('data', collect(err))
+
+		child.on('error', (error: NodeJS.ErrnoException) => {
+			const missing = error.code === 'ENOENT' && !existsSync(cwd)
+			finish({ ran: false, why: missing ? `could not start: the run directory ${cwd} does not exist` : `could not start: ${error.message}` })
+		})
+		child.on('close', (code, signal) => {
+			if (stopped !== null) finish({ ran: false, why: stopped })
+			else if (signal) finish({ ran: false, why: `was killed by ${signal}` })
+			else finish({ ran: true, exitCode: code ?? 1 })
+		})
+	}).catch((error: unknown) => ({ ran: false, why: `could not start: ${error instanceof Error ? error.message : String(error)}`, stdout: '', stderr: '' }))
+}
+
+/** Run `work` over the items, at most `limit` at once, started in order and returned in order. */
+async function mapLimited<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
+	const results: R[] = []
+	let next = 0
+	const lane = async (): Promise<void> => {
+		while (next < items.length) {
+			const index = next++
+			results[index] = await work(items[index])
+		}
 	}
-	if (child.signal) return { ran: false, why: `was killed by ${child.signal}`, stdout, stderr }
-	return { ran: true, exitCode: child.status ?? 1, stdout, stderr }
+	await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane))
+	return results
 }
 
 /** Signal 0 tests for existence without delivering anything. */
@@ -313,24 +356,52 @@ function recordEdits(sessionId: string, scope: string, files: string[]): void {
 	}
 }
 
-/** Recorded edits, with the time each file was last edited. */
-function readEdits(sessionId: string, scope: string): Map<string, number> {
-	const edits = new Map<string, number>()
+/** A `[name, time]` log, reduced to the latest time per name. */
+function readLog(file: string): Map<string, number> {
+	const latest = new Map<string, number>()
 	let text = ''
 	try {
-		text = readFileSync(editLogPath(sessionId, scope), 'utf8')
+		text = readFileSync(file, 'utf8')
 	} catch {
-		return edits
+		return latest
 	}
 	for (const line of text.split('\n')) {
 		try {
-			const [file, at] = JSON.parse(line) as unknown[]
-			if (typeof file === 'string' && file !== '' && typeof at === 'number') edits.set(file, Math.max(at, edits.get(file) ?? 0))
+			const [name, at] = JSON.parse(line) as unknown[]
+			if (typeof name === 'string' && name !== '' && typeof at === 'number') latest.set(name, Math.max(at, latest.get(name) ?? 0))
 		} catch {
 			// A torn or foreign line costs that one record, nothing else.
 		}
 	}
-	return edits
+	return latest
+}
+
+/** Recorded edits, with the time each file was last edited. */
+function readEdits(sessionId: string, scope: string): Map<string, number> {
+	return readLog(editLogPath(sessionId, scope))
+}
+
+/**
+ * The pass log: one line per passing run, with when that run started. Appended
+ * as each check finishes, so a Stop the user interrupts keeps what it proved,
+ * and checks finishing together do not overwrite one another.
+ */
+function passLogPath(sessionId: string, scope: string): string {
+	return path.join(stateDir(), `${sessionId}-${safe(scope)}.passes`)
+}
+
+function recordPass(sessionId: string, scope: string, key: string, startedAt: number): void {
+	try {
+		mkdirSync(stateDir(), { recursive: true })
+		appendFileSync(passLogPath(sessionId, scope), `${JSON.stringify([key, startedAt])}\n`)
+	} catch {
+		// Unrecordable: the check runs again next time.
+	}
+}
+
+/** When each check's latest passing run started, by `passKey`. */
+function readPasses(sessionId: string, scope: string): Map<string, number> {
+	return readLog(passLogPath(sessionId, scope))
 }
 
 // ---------------------------------------------------------------------------
@@ -425,7 +496,7 @@ function changedFiles(payload: Payload): string[] {
 	return typeof file === 'string' && file !== '' ? [file] : []
 }
 
-function afterEdit(payload: Payload, cwd: string, loaded: LoadedConfig, sessionId: string, scope: string): void {
+async function afterEdit(payload: Payload, cwd: string, loaded: LoadedConfig, sessionId: string, scope: string): Promise<void> {
 	const { config } = loaded
 	const files = changedFiles(payload).map((file) => path.resolve(cwd, file))
 	if (files.length === 0) return
@@ -451,7 +522,7 @@ function afterEdit(payload: Payload, cwd: string, loaded: LoadedConfig, sessionI
 		// Formatting is fire-and-forget: the edit already happened, so there is
 		// nothing to block, and a formatter's own failure is not the agent's
 		// problem. Run from the file's checkout, never on a file outside one.
-		if (formats) run(formatCommand(config.format as string, rootRelative(root, resolved)), root, FORMAT_TIMEOUT_MS)
+		if (formats) await run(formatCommand(config.format as string, rootRelative(root, resolved)), root, FORMAT_TIMEOUT_MS)
 	}
 }
 
@@ -459,7 +530,20 @@ function remainingMs(): number {
 	return STOP_BUDGET_MS - (Date.now() - STARTED)
 }
 
-function runPlanned(plan: PlannedCheck, sessionId: string, scope: string, edits: Map<string, number>, edited: Set<string>): CheckResult {
+/**
+ * When a file on disk last changed, which catches a change no hook reported. For
+ * one that is gone, when its directory last did: that is the latest it can have
+ * been removed.
+ */
+function modifiedAt(file: string): number {
+	try {
+		return statSync(existsSync(file) ? file : nearestDirectory(path.dirname(file))).mtimeMs
+	} catch {
+		return 0
+	}
+}
+
+async function runPlanned(plan: PlannedCheck, sessionId: string, scope: string, edits: Map<string, number>, edited: Set<string>): Promise<CheckResult> {
 	const { check, root, runDir } = plan
 	const base = { name: check.name, command: plan.command, root }
 
@@ -480,7 +564,7 @@ function runPlanned(plan: PlannedCheck, sessionId: string, scope: string, edits:
 	const outcome: RunOutcome =
 		remaining < 2_000
 			? { ran: false, why: "was not started: lint-gate's time for this hook was already spent on earlier checks", stdout: '', stderr: '' }
-			: run(plan.command, runDir, Math.min(check.timeoutSec * 1000, remaining - 1_000))
+			: await run(plan.command, runDir, Math.min(check.timeoutSec * 1000, remaining - 1_000))
 
 	if (check.report !== 'edited' || check.parse === undefined) return judgeByExit(base, outcome)
 
@@ -509,7 +593,7 @@ function dependencyNotes(results: CheckResult[]): string[] {
 		.map((root) => `Note: ${root} has a package.json but no node_modules — its dependencies are not installed, so these failures may not be in the code.`)
 }
 
-function settle(trigger: Trigger, payload: Payload, cwd: string, loaded: LoadedConfig, sessionId: string, scope: string): { block: string | null; messages: string[] } {
+async function settle(trigger: Trigger, payload: Payload, cwd: string, loaded: LoadedConfig, sessionId: string, scope: string): Promise<{ block: string | null; messages: string[] }> {
 	const { config } = loaded
 	if (config.checks.length === 0) return { block: null, messages: [] }
 
@@ -520,21 +604,38 @@ function settle(trigger: Trigger, payload: Payload, cwd: string, loaded: LoadedC
 	// handing a tool a missing path fails on something the agent cannot act on.
 	const byRoot = new Map<string, string[]>()
 	const editedTimes = new Map<string, number>()
+	// Every recorded change, deletions included: removing a file can break a
+	// check that passed while it was there.
+	const changes: Array<{ root: string; relative: string; at: number }> = []
 	for (const [file, at] of edits) {
-		if (!existsSync(file)) continue
 		const resolved = real(file)
 		const root = rootOf(resolved)
 		if (root === null) continue
+		changes.push({ root, relative: rootRelative(root, resolved), at: Math.max(at, modifiedAt(resolved)) })
+		if (!existsSync(file)) continue
 		byRoot.set(root, [...(byRoot.get(root) ?? []), resolved])
 		editedTimes.set(resolved, Math.max(at, editedTimes.get(resolved) ?? 0))
 	}
 	const groups: RootEdits[] = [...byRoot].map(([root, files]) => ({ root, files }))
 	const edited = new Set(editedTimes.keys())
 
-	const planned = planChecks(config.checks, groups)
+	// A watched check is never skipped: reading its report costs nothing, and the
+	// report carries its own freshness.
+	const passes = readPasses(sessionId, scope)
+	const planned = planChecks(config.checks, groups).filter(({ check, root }) => {
+		if (check.watch !== undefined) return true
+		const times = changes.filter((change) => change.root === root && matchesWhen(change.relative, check.when)).map((change) => change.at)
+		return !stillPasses(passes.get(passKey(check, root)), Math.max(...times))
+	})
 	if (planned.length === 0) return { block: null, messages: [] }
 
-	const results = planned.map((plan) => runPlanned(plan, sessionId, scope, editedTimes, edited))
+	const limit = config.concurrency ?? defaultConcurrency(os.availableParallelism(), os.totalmem())
+	const results = await mapLimited(planned, limit, async (plan) => {
+		const startedAt = Date.now()
+		const result = await runPlanned(plan, sessionId, scope, editedTimes, edited)
+		if (result.ok && plan.check.watch === undefined) recordPass(sessionId, scope, passKey(plan.check, plan.root), startedAt)
+		return result
+	})
 
 	const roots = new Set(planned.map((plan) => plan.root))
 	const state = scopeState(sessionId, scope)
@@ -561,7 +662,7 @@ function configMessages(loaded: LoadedConfig, sessionId: string, scope: string):
 	return [`lint-gate: .claude/config/lint-gate.json — ${loaded.problems.join('; ')}.`]
 }
 
-function main(): void {
+async function main(): Promise<void> {
 	const raw = readStdin()
 	if (!raw.trim()) return
 
@@ -597,9 +698,9 @@ function main(): void {
 	let block: string | null = null
 
 	if (trigger === 'PostToolUse') {
-		afterEdit(payload, cwd, loaded, sessionId, scope)
+		await afterEdit(payload, cwd, loaded, sessionId, scope)
 	} else {
-		const settled = settle(trigger, payload, cwd, loaded, sessionId, scope)
+		const settled = await settle(trigger, payload, cwd, loaded, sessionId, scope)
 		block = settled.block
 		messages.push(...settled.messages)
 	}
@@ -614,7 +715,7 @@ function main(): void {
 }
 
 try {
-	main()
+	await main()
 } catch {
 	process.exitCode = 0
 }

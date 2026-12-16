@@ -6,13 +6,16 @@ import { tmpdir } from 'node:os'
 
 import {
 	conclude,
+	defaultConcurrency,
 	failureSignature,
 	formatCommand,
 	judgeByExit,
 	judgeEdited,
 	matchesWhen,
+	passKey,
 	planChecks,
 	resolveConfig,
+	stillPasses,
 	testVerdict,
 	verdictAsResult,
 	watchCommand,
@@ -319,6 +322,19 @@ describe('resolveConfig', () => {
 		assert.match(problems[0], /format/)
 	})
 
+	it('keeps a concurrency, and leaves it unset when the config does', () => {
+		assert.equal(resolveConfig({ concurrency: 3 }).config.concurrency, 3)
+		assert.equal('concurrency' in resolveConfig({}).config, false)
+	})
+
+	for (const concurrency of [0, -1, 1.5, '2', null]) {
+		it(`runs checks one at a time for a concurrency of ${JSON.stringify(concurrency)}, and says so`, () => {
+			const { config, problems } = resolveConfig({ concurrency })
+			assert.equal(config.concurrency, 1)
+			assert.match(problems[0], /one at a time/)
+		})
+	}
+
 	describe('fails open — junk degrades to "run nothing", never a throw', () => {
 		for (const [label, raw] of [
 			['null', null],
@@ -369,6 +385,33 @@ describe('matchesWhen', () => {
 		assert.equal(matchesWhen('.eslintrc.js', ['**/*.js']), false)
 		assert.equal(matchesWhen('.eslintrc.js', ['.eslintrc.js']), true)
 	})
+})
+
+describe('defaultConcurrency', () => {
+	const GiB = 1024 ** 3
+	it('is bounded by half the cores', () => assert.equal(defaultConcurrency(4, 64 * GiB), 2))
+	it('is bounded by memory', () => assert.equal(defaultConcurrency(10, 16 * GiB), 4))
+	it('is never below one', () => assert.equal(defaultConcurrency(1, 2 * GiB), 1))
+})
+
+describe('passKey', () => {
+	const typecheck = check({ name: 'typecheck', scope: 'program', command: 'tsc' })
+
+	it('is the same for the same check in the same checkout', () => {
+		assert.equal(passKey(typecheck, '/repo'), passKey({ ...typecheck }, '/repo'))
+	})
+
+	it('differs by checkout and by anything in the definition', () => {
+		const others = [passKey(typecheck, '/other'), passKey({ ...typecheck, command: 'tsc -b' }, '/repo'), passKey({ ...typecheck, when: ['src/**'] }, '/repo')]
+		assert.equal(new Set([passKey(typecheck, '/repo'), ...others]).size, 4)
+	})
+})
+
+describe('stillPasses', () => {
+	it('stands when every change came before the passing run started', () => assert.equal(stillPasses(200, 100), true))
+	it('falls to a later change', () => assert.equal(stillPasses(200, 300), false))
+	it('falls to a change at the same moment, which the run may not have read', () => assert.equal(stillPasses(200, 200), false))
+	it('is false for a check that never passed', () => assert.equal(stillPasses(undefined, 100), false))
 })
 
 describe('planChecks', () => {

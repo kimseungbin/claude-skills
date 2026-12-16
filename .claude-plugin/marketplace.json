@@ -50,7 +50,7 @@
       "name": "lint-gate",
       "source": "./plugins/lint-gate",
       "description": "Formats each edit and, when an agent believes it is finished, runs the checks its edits made owed \u2014 scoped by file, build unit or verdict \u2014 so intermediate states are never reported as defects and nobody else's backlog blocks the turn",
-      "version": "0.2.0"
+      "version": "0.3.0"
     },
     {
       "name": "agent-team",

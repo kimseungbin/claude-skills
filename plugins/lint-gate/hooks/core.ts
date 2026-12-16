@@ -57,11 +57,13 @@ export interface Check {
  *
  * `format` is the one per-edit step and stays a single command: it runs on one
  * file, and a project that needs per-package formatting has a formatter that
- * already resolves it. Everything else is a named check, run in list order once
- * an agent believes it is finished.
+ * already resolves it. Everything else is a named check, run once an agent
+ * believes it is finished: started in list order, `concurrency` at a time.
  */
 export interface GateConfig {
 	format?: string
+	/** Unset means the runner derives it from the machine. */
+	concurrency?: number
 	checks: Check[]
 }
 
@@ -111,7 +113,7 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
 	const source = raw as Record<string, unknown>
 
 	for (const key of Object.keys(source)) {
-		if (key === 'format' || key === 'checks' || key === '$comment') continue
+		if (key === 'format' || key === 'concurrency' || key === 'checks' || key === '$comment') continue
 		problems.push(
 			RETIRED_KEYS.has(key)
 				? `\`${key}\` is no longer a lint-gate key and is ignored — run /lint-setup to move it into \`checks\``
@@ -122,6 +124,17 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
 	if (source.format !== undefined) {
 		if (isCommand(source.format)) config.format = source.format
 		else problems.push('`format` must be a non-blank command string, so nothing is formatted')
+	}
+
+	if (source.concurrency !== undefined) {
+		if (Number.isInteger(source.concurrency) && (source.concurrency as number) >= 1) {
+			config.concurrency = source.concurrency as number
+		} else {
+			// A project sets this to hold checks back, so a typo falls to the
+			// strictest value rather than to the machine's default.
+			config.concurrency = 1
+			problems.push('`concurrency` must be a whole number of at least 1, so checks run one at a time')
+		}
 	}
 
 	if (source.checks !== undefined) {
@@ -378,6 +391,42 @@ export function planChecks(checks: Check[], groups: RootEdits[]): PlannedCheck[]
 		}
 	}
 	return planned
+}
+
+/** Memory one whole-program typecheck is allowed for when sizing the default concurrency. */
+const BYTES_PER_CHECK = 4 * 1024 ** 3
+
+/**
+ * How many checks run at once when the config does not say.
+ *
+ * Bounded by memory as well as cores: typecheckers hold a whole program each, and
+ * a machine pushed into swap runs them slower together than one by one. Half the
+ * cores, because each check is itself multi-threaded and the machine is in use.
+ */
+export function defaultConcurrency(cores: number, totalMemory: number): number {
+	return Math.max(1, Math.min(Math.floor(cores / 2), Math.floor(totalMemory / BYTES_PER_CHECK)))
+}
+
+/**
+ * Identifies a check for remembering that it passed.
+ *
+ * The whole definition is part of it, so editing a check's command or `when`
+ * discards what the old one proved. The filled command is not: a `files` check's
+ * argument list grows with the session, and that is already what `stillPasses`
+ * judges.
+ */
+export function passKey(check: Check, root: string): string {
+	return createHash('sha256').update(JSON.stringify([root, check])).digest('hex').slice(0, 16)
+}
+
+/**
+ * Whether an earlier pass still stands, so the check need not run again.
+ *
+ * `passedAt` is when the passing run *started*: an edit made while it ran may not
+ * have been read. A tie goes to running again for the same reason.
+ */
+export function stillPasses(passedAt: number | undefined, lastChangeAt: number): boolean {
+	return passedAt !== undefined && lastChangeAt < passedAt
 }
 
 // ---------------------------------------------------------------------------
