@@ -1,11 +1,12 @@
 ---
 name: claude-md-review
-description: Review the root CLAUDE.md for stale, misplaced and noisy instructions — per-line age and length from git blame, claims checked against the code, cross-layer duplicates and contradictions, past-session corrections, and markup that tells the model nothing — then show the findings as a visual and propose exact edits. Use when asked to review, audit, refactor, slim or clean up CLAUDE.md, or to find what in it is out of date.
+description: Review CLAUDE.md files, rules, skills and agent prompts for stale, misplaced and noisy instructions — per-line age and length from git blame, claims checked against the code, cross-layer duplicates and contradictions, past-session corrections, and markup that tells the model nothing — then show the findings as a visual and propose exact edits. Use when asked to review, audit, refactor, slim or clean up CLAUDE.md, or to find what in it is out of date.
 ---
 
 # Review CLAUDE.md
 
-Scope is the root `CLAUDE.md`; nested `CLAUDE.md`, `.claude/rules` and skills are read only as other layers (step 3).
+Scope is every prompt file: the root and nested `CLAUDE.md`, `.claude/rules`, skills, and any prompt file the project's agents load.
+Review one file when the user names one.
 
 Propose; don't edit.
 Every change to an instruction file is shown as exact text and waits for the user's yes.
@@ -55,7 +56,8 @@ When the project's CLAUDE.md says where instructions live, follow it over this l
 - inline comment — the why of one piece of code, kept beside it
 - `README.md` — an overview or setup a person reads and the model doesn't need to act
 - `docs/` — a runbook or reference a person opens
-- delete — wrong, retired, or readable from the code
+- delete — wrong, retired, or findable by reading the code: a list of routes, tabs, folders, endpoints or columns, or a pointer to where one is defined.
+  Delete such a list rather than correcting it.
 
 Decide from usage, not from how important a section sounds.
 A large section few sessions used (3.5K characters, used in 3 of 59 sessions) moves to a skill or doc that loads on demand; root keeps a one-line pointer and any safety rule that must hold even when nobody opens the skill.

@@ -68,7 +68,7 @@
       "name": "claude-md-review",
       "source": "./plugins/claude-md-review",
       "description": "Review a CLAUDE.md for stale, misplaced and noisy instructions, with evidence from git blame, the code and past sessions, then propose exact edits",
-      "version": "0.1.1"
+      "version": "0.2.0"
     },
     {
       "name": "design-system",
