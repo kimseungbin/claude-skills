@@ -18,6 +18,7 @@ Show the pipeline: one source → CSS variables → what reads them (stylesheets
 - TypeScript source (vanilla-extract `createGlobalThemeContract` + `createGlobalTheme`, or a theme object) — typed names, no build step.
 - W3C Design Tokens Format (DTCG, stable 2025.10) JSON + a build step (Style Dictionary) — only worth it when a design tool reads or writes tokens.
 - Recommend TS unless a design tool is in the loop. Keep the raw values in a plain module (`tokens.values.ts`) that scripts can import; the `.css.ts` file only names and themes them.
+- Several frameworks share one look (React and Svelte apps): plain CSS is the only format all of them read. The package's classes are the contract, each component file opens with a comment naming its classes, the attributes they read and the custom properties a container may set, and stylelint holds the values; each framework keeps thin wrappers that render the classes.
 
 ## 3. Missing token groups
 
@@ -66,6 +67,7 @@ Set the scheme on `<html>` before first paint (an inline script, or a tiny same-
 Show a mockup: header pickers (each runtime look: palette, accent, language), a nav grouped by kind, each part drawn in every surface style, light and dark rows side by side.
 
 - An in-app route (lazy, staff only) beats Storybook when looks are runtime state: it renders the real parts in the real looks.
+- A package several apps import owns its styleguide as a standalone page (its own dev server), drawn from the package's classes alone, since no one app's routes hold every look.
 - One page per part, real components, both schemes side by side, a nav; not one long page of copied markup.
 - A dev-only page that renders from the parts alone, so it previews while the app is mid-migration.
 - Checks: every exported part has a page (`assets/check-styleguide.ts`); an e2e walks every page at phone and desktop widths under each look and fails on cut text (see rebuild.md). Screenshot baselines need images generated where CI renders; ask before adding them.

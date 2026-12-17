@@ -36,11 +36,14 @@ const tally = (re, filter) => {
 };
 const isCss = (f) => /\.s?css$/.test(f);
 const isCode = (f) => /\.[jt]sx?$/.test(f);
+// Sample data draws colours on purpose (a chart's series, a mock avatar); counted apart from the leaks.
+const isSample = (f) => /(^|[\\/])(mocks?|fixtures?|__fixtures__|tests?|__tests__|stories)[\\/]|\.(test|spec|stories)\.[jt]sx?$/.test(f);
 const HEX = /#[0-9a-fA-F]{3,8}\b/g;
 const FN = /\b(?:rgba?|hsla?|oklch|oklab)\(\s*[\d.]/g;
 
 const rows = [
-  ["hex colors in code", count(HEX, isCode)],
+  ["hex colors in code", count(HEX, (f) => isCode(f) && !isSample(f))],
+  ["hex colors in mocks, fixtures and tests", count(HEX, (f) => isCode(f) && isSample(f))],
   ["hex colors in CSS", count(HEX, isCss)],
   ["rgb/hsl/oklch literals", count(FN, () => true)],
   ["px values in CSS", count(/\b\d+(?:\.\d+)?px\b/g, isCss)],
@@ -61,6 +64,40 @@ show("z-index values", tally(/z-?[iI]ndex:\s*-?\d+/g, () => true));
 show("Font sizes in CSS", tally(/font-size:\s*[^;]+/g, isCss));
 show("CSS variables read", tally(/var\(--[\w-]+/g, () => true), 25);
 
+/**
+ * The attributes of the JSX tag whose name ends at `from`: only names at the tag's own level, so words inside an
+ * expression value (`{x ? a : b}`, an arrow function's body) are never read as props.
+ */
+function* attributes(s, from) {
+  let i = from;
+  const skipString = (q) => {
+    for (i++; i < s.length && s[i] !== q; i++) if (s[i] === "\\") i++;
+    i++;
+  };
+  const skipBraces = () => {
+    let depth = 0;
+    for (; i < s.length; i++) {
+      const c = s[i];
+      if (c === '"' || c === "'" || c === "`") { skipString(c); i--; continue; }
+      if (c === "{") depth++;
+      else if (c === "}" && --depth === 0) { i++; return; }
+    }
+  };
+  while (i < s.length) {
+    const c = s[i];
+    if (c === ">" || (c === "/" && s[i + 1] === ">")) return;
+    if (c === "{") { skipBraces(); continue; } // a spread, `{...rest}`
+    const name = /^[a-zA-Z][\w-]*/.exec(s.slice(i, i + 64))?.[0];
+    if (!name) { i++; continue; }
+    i += name.length;
+    if (s[i] !== "=") { yield [name, null]; continue; }
+    const start = ++i;
+    if (s[i] === '"' || s[i] === "'") skipString(s[i]);
+    else if (s[i] === "{") skipBraces();
+    yield [name, s.slice(start, i)];
+  }
+}
+
 // Component props: each prop of each named component, with its top values.
 for (const comp of comps) {
   const props = new Map();
@@ -71,18 +108,14 @@ for (const comp of comps) {
     let m;
     while ((m = re.exec(s))) {
       uses++;
-      let i = m.index + m[0].length, depth = 0, buf = "";
-      for (; i < s.length; i++) {
-        const c = s[i];
-        if (c === "{") depth++;
-        else if (c === "}") depth--;
-        else if (c === ">" && depth === 0) break;
-        buf += c;
-      }
-      for (const [, name, value] of buf.matchAll(/(?:^|\s)([a-zA-Z][\w-]*)(?:=("[^"]*"|\{[^}]{0,40}\}))?/g)) {
+      for (const [name, value] of attributes(s, m.index + m[0].length)) {
         const entry = props.get(name) ?? { n: 0, values: new Map() };
         entry.n++;
-        if (value) entry.values.set(value, (entry.values.get(value) ?? 0) + 1);
+        if (value) {
+          const shown = value.replace(/\s+/g, " ");
+          const key = shown.length > 40 ? `${shown.slice(0, 39)}…` : shown;
+          entry.values.set(key, (entry.values.get(key) ?? 0) + 1);
+        }
         props.set(name, entry);
       }
     }

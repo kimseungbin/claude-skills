@@ -26,6 +26,8 @@ Color families (`createThemeContract` + `styleVariants` setting it) let every va
 Use `recipe` for variants; layer each variant group (`layeredEach`).
 React Aria: `Button` (keeps `onClick` as an alias), `ToggleButtonGroup` + `SelectionIndicator` for a segmented control, `Switch`, `Checkbox`, `TextField`, `Select`, `MenuTrigger`/`Menu`, `TooltipTrigger`, `DialogTrigger`/`Popover`, `ModalOverlay`/`Modal`, `Disclosure`/`DisclosureGroup`, `FileTrigger`, `Slider`, `ProgressBar`/`Meter`.
 Write your own: toasts (a tiny store + one live region), skeleton, kbd, alert, list, table, divider, image, aspect ratio.
+A table is a base and a layer per kind, not one look: the base every table takes (cell padding, a muted header with its rule, `.num` for numbers that line up), a records layer for lists of things (full width, taller rows, no rule between rows, the row under the pointer fills, row groups with a rule between groups), and a ruled layer for content whose cells wrap (a rule under every row). The base leaves width to the content, so a short content table stays short.
+A status that moves through steps draws a glyph per step instead of a dot, each fuller than the one before (empty ring, half, a dashed ring for "handed back", an outlined check for "done, awaiting acceptance", a filled check for the end), and the ways off the path have shapes of their own. Glyphs that fill can't live in a stroke-only icon set: give them their own map on the same grid, a stroked part and a filled part with `fill-rule: evenodd`.
 Keep a well-tuned sheet library (vaul) when the headless one's sheet isn't proven against its tuned behaviors; say so.
 Build once with every new part imported (a throwaway barrel imported from the entry) so each stylesheet compiles.
 

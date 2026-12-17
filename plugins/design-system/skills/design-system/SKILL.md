@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: Plan, audit and rebuild a web app's design system. Measures where design leaks today (raw colors, inline styles, px, one-off curves and z-indexes, component-library style props), decides the structure with the user one visualized step at a time (token tiers, source of truth, enforcement, keep or replace the component library, headless behavior, cascade layers, light/dark, styleguide), then migrates the app in buildable commits with codemods and parallel agents, and adds the checks that hold it (lint rules, contrast ratchet, styleguide coverage, cut-text e2e). Use whenever someone asks how to maintain design systematically, wants design tokens or "design cores" extracted, wants to define styles or a styleguide, wants to replace or drop a component library (Mantine, MUI, Chakra, Ant, Bootstrap) for headless parts (React Aria, Base UI, Radix), wants to move CSS to tokens or to CSS-in-TS, or asks why their UI drifts — even if they don't say "design system".
+description: Plan, audit and rebuild a web app's design system. Measures where design leaks today (raw colors, inline styles, px, one-off curves and z-indexes, component-library style props), decides the structure with the user one visualized step at a time (token tiers, source of truth, enforcement, keep or replace the component library, headless behavior, cascade layers, light/dark, styleguide), then migrates the app in buildable commits with codemods and parallel agents, and adds the checks that hold it (lint rules, contrast ratchet, styleguide coverage, cut-text e2e). Use whenever someone asks how to maintain design systematically, wants design tokens or "design cores" extracted, wants to define styles or a styleguide, wants to replace or drop a component library (Mantine, MUI, Chakra, Ant, Bootstrap) for headless parts (React Aria, Base UI, Radix), wants to move CSS to tokens or to CSS-in-TS, or asks why their UI drifts — even if they don't say "design system" — or asks whether a new feature follows the design system it already has.
 ---
 
 # Design system: survey, decide, rebuild
@@ -46,6 +46,18 @@ Follow `references/rebuild.md`. In short:
 
 `assets/` holds the pieces to copy and adapt: the lint rules, the layer helpers, the contrast check and the coverage check.
 `scripts/` holds the codemods.
+
+## Reviewing one feature against a system that exists
+
+When the system is built and the question is one feature's diff, skip the phases and check the diff against the package:
+
+- Each class the feature added, against the package's classes. A near-miss (a size one step off, a tone that also fills, a state the part lacks) becomes a variant in the package, not a class in the feature; value-level lints pass either way, so only this comparison finds it.
+- Each inline `<svg>` against the icon set, and each part a feature folder exports to its neighbours.
+- Each opt-out prop (`shortcut={null}`) against the rule that requires it. A rule mostly opted out of is a decision for the user, not a fix.
+- Each token used outside its scale, such as a spacing token as a size.
+- Meaning written in a comment ("only this level takes a colour"): name it with the part that already means it.
+
+Draw each finding beside the package part it maps to, and fix them one at a time with the user's yes.
 
 ## Verify
 

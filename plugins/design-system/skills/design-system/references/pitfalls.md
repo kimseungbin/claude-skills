@@ -32,15 +32,19 @@ Met while rebuilding a production app this way. Read before commit 3 and when e2
 - An attribute the old library set (`data-variant`): set it on your part if tests or styles need it.
 - A class name (`.mantine-Group-root`) or an inline style (`[style*="scroll-snap-type"]`): give the element a `data-` hook.
 - A long walk in one test (the styleguide) needs its own timeout.
+- A test that finds a cell by its position (`cells[3]`) breaks on every added column, often in a suite that isn't the feature's: find it by its column header.
 
 ## Design behavior
 
 - **A built-in ellipsis hides cut labels.** Parts shouldn't truncate unless asked (`truncate`, `lineClamp`); a segment never shrinks below its label (`flex: 1 0 auto`).
 - **An inline style was hiding something:** moving it to CSS can reveal a ring or border that never showed. Report it as a visible change.
 - **Contrast checks find real debt** in the old palette (white on light fills, placeholder and separator contrast): record it as known, don't block the migration on it.
+- **A near-miss part pushes a feature to copy it.** A badge 6px too tall for a line, a tone class that also fills, an avatar one size off: the feature writes its own, and every value lint passes. Add the variant to the package.
+- **A status named for the worker's side reads wrong to the next person.** A done-coloured "resolved" that still waits on the requester's check makes the real end look like a step back. The label, colour and shape follow whose turn it is.
 
 ## Process
 
 - zsh doesn't split `$FILES` into words: use arrays or `xargs`.
 - A codemod run twice on a file it already changed may mis-nest: make it skip files it marked (`layered(` present) and recover a broken file by hand, not by re-running.
 - Keep generated barrels or probe files out of commits; delete them after the probe.
+- A nested instruction file loads only for files under its folder: a naming rule in the design package's own file is never read while editing an app's CSS. Put what app code must follow where app edits load it.
