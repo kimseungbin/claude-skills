@@ -1,0 +1,8 @@
+{
+  "name": "practice-miner",
+  "version": "0.1.1",
+  "description": "Mine a repository, and research outside sources, for the engineering and LLM-usage practices worth following: findings with evidence, dates and grades for the practices catalog.",
+  "author": { "name": "kimseungbin" },
+  "keywords": ["practices", "conventions", "audit", "harness", "catalog"],
+  "skills": "./skills/"
+}
