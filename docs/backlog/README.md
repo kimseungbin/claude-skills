@@ -5,15 +5,15 @@ This backlog tracks improvements and missing components for the skills repositor
 ## Quick Status
 
 **Review Date:** November 15, 2024
-**Total Tasks:** 11
-**Pending:** 10
+**Total Tasks:** 12
+**Pending:** 11
 **Completed:** 1
 
 ## Organization
 
 This backlog is organized into two directories:
 
-- **`pending/`** - Tasks not yet implemented (10 items)
+- **`pending/`** - Tasks not yet implemented (11 items)
 - **`completed/`** - Completed tasks (1 item)
 
 ## Pending Tasks
@@ -67,6 +67,12 @@ Template files for easier project setup:
    - Priority: Low | Time: 30 minutes
    - Create git strategy documentation template
 
+### Skill revisions (1 task)
+
+12. **[Third round of edits to mine-practices](pending/12-mine-practices-third-round.md)**
+    - Priority: Medium | Time: 2 hours plus one test run
+    - The second revision did not improve recall and cost more; nine edits and two changes to the test
+
 ## Task Summary by Skill
 
 | Skill | Tasks | Status |
@@ -77,6 +83,7 @@ Template files for easier project setup:
 | pull-request-management | 1 task | #04 README |
 | cdk-expert | 1 task | #07 Config template |
 | git-strategy | 1 task | #09 Config template |
+| practice-miner | 1 task | #12 Third round of edits to mine-practices |
 | ~~conventional-commits~~ | ~~1 task~~ | ~~#11 Subagent replacement~~ (obsolete — already using `context: fork`) |
 
 ## Estimated Total Time
@@ -137,4 +144,4 @@ Recommended order:
 
 ---
 
-**Last Updated:** November 15, 2024
+**Last Updated:** December 19, 2026
