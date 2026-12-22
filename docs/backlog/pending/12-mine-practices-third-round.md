@@ -29,6 +29,10 @@ The data is in the private catalog folder, not in this repository. `practices-ca
 - ❌ `LLM: coding-agent` is wrong in 11 of 25 sampled findings: slices label by where a rule is written (an instruction file, a memory note) and not by what it governs.
 - ❌ `Scale: team` rose from 23 to 51 labels, of which 31 are right.
 
+## Progress
+
+The nine edits below are made (2026-12-22). The blind test hasn't been run on them, so none of the acceptance criteria that measure a run are met yet. The 20,000-line cap on a part is a first guess for that test to check. Each gap in a findings file now also names its kind and the missing check, which the `guardrails` plugin's `close-gaps` reads.
+
 ## Task
 
 Edit `plugins/practice-miner/skills/mine-practices/SKILL.md` and `references/finding-format.md`. Show the exact text for approval before writing. In order of value:

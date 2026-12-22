@@ -74,7 +74,7 @@
       "name": "practice-miner",
       "source": "./plugins/practice-miner",
       "description": "Mine a repository, and research outside sources, for the engineering and LLM-usage practices worth following: findings with evidence, dates and grades for the practices catalog.",
-      "version": "0.1.1"
+      "version": "0.1.2"
     },
     {
       "name": "design-system",
