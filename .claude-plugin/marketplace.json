@@ -93,6 +93,12 @@
       "source": "./plugins/diagnosing-issues",
       "description": "Find why a screen or api route is slow, wrong or broken: trace what it waits on, measure each call, and name the cause and its commit before any fix",
       "version": "0.1.1"
+    },
+    {
+      "name": "session-lessons",
+      "source": "./plugins/session-lessons",
+      "description": "Run a retrospective on a session: collect what went wrong and what worked, and put each lesson in the file that loads it the next time it applies",
+      "version": "0.1.1"
     }
   ]
 }
