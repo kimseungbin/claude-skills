@@ -1,0 +1,10 @@
+{
+  "name": "diagnosing-issues",
+  "version": "0.1.1",
+  "description": "Find why a screen or api route is slow, wrong or broken: trace what it waits on, measure each call, and name the cause and its commit before any fix",
+  "author": {
+    "name": "kimseungbin"
+  },
+  "keywords": ["debugging", "performance", "diagnosis", "frontend", "backend"],
+  "skills": "./skills/"
+}
