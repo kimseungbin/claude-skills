@@ -81,6 +81,12 @@
       "source": "./plugins/design-system",
       "description": "Plan, audit and rebuild a web app's design system: measure where design leaks, decide tokens and parts with the user one visualized step at a time, then migrate the app onto a token contract, a headless component layer and a styleguide, with the checks that keep it there",
       "version": "0.2.0"
+    },
+    {
+      "name": "guardrails",
+      "source": "./plugins/guardrails",
+      "description": "Find what a repository relies on that can stop being true without anyone noticing (a rule nobody checks, copies kept in step by hand, tests that couldn't catch a break, a failure nobody hears about) and add the check that holds it",
+      "version": "0.1.1"
     }
   ]
 }
