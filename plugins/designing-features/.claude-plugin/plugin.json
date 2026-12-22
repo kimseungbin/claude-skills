@@ -1,0 +1,10 @@
+{
+  "name": "designing-features",
+  "version": "0.1.1",
+  "description": "Settle a feature's design before building it: the screen first, then the reads, writes and data it needs, then steps that each ship on their own",
+  "author": {
+    "name": "kimseungbin"
+  },
+  "keywords": ["design", "planning", "frontend", "backend", "api"],
+  "skills": "./skills/"
+}
