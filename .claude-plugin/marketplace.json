@@ -86,7 +86,7 @@
       "name": "guardrails",
       "source": "./plugins/guardrails",
       "description": "Find what a repository relies on that can stop being true without anyone noticing (a rule nobody checks, copies kept in step by hand, tests that couldn't catch a break, a failure nobody hears about) and add the check that holds it",
-      "version": "0.1.1"
+      "version": "0.1.2"
     }
   ]
 }

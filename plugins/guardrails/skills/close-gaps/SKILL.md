@@ -31,9 +31,10 @@ Put first what has already broken, then what users would meet, then what only sl
 
 1. Fix what breaks the rule today, or record each exception with its reason.
 2. Add the check to the project's existing tools. A new tool is the user's decision.
-3. Prove it: break the rule on purpose, see the check fail, then undo that.
-4. If prose now repeats the check, propose cutting it. Show the exact edit and wait for a yes.
+3. Run it over past changes. One that would have stopped safe work is the user's decision, with the count.
+4. Prove it: break the rule on purpose, see the check fail, then undo that.
+5. If prose now repeats the check, propose cutting it. Show the exact edit and wait for a yes.
 
 ## 5. Report
 
-For each gap: what now fails if it returns, the proof from step 4, and what the check can't see.
+For each gap: what now fails if it returns, the proof, and what the check can't see.
