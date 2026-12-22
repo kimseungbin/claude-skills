@@ -23,7 +23,7 @@ This backlog is organized into two directories:
 Documentation files needed for user-facing skill information:
 
 1. ~~**[Add README.md for claude-md-refactoring](pending/01-readme-claude-md-refactoring.md)**~~
-   - **OBSOLETE**: claude-md-refactoring retired; `plugins/claude-md-review/` replaces it
+   - **OBSOLETE**: claude-md-refactoring retired; `plugins/instruction-review/` replaces it
 
 2. ~~**[Add README.md for git-hooks-setup](pending/02-readme-git-hooks-setup.md)**~~
    - **OBSOLETE**: git-hooks-setup merged into `plugins/git/` plugin (has README.md)
@@ -41,7 +41,7 @@ Documentation files needed for user-facing skill information:
 Configuration documentation for project-specific customization:
 
 5. ~~**[Add Configuration Section to claude-md-refactoring](pending/05-config-section-claude-md-refactoring.md)**~~
-   - **OBSOLETE**: claude-md-refactoring retired; `plugins/claude-md-review/` replaces it
+   - **OBSOLETE**: claude-md-refactoring retired; `plugins/instruction-review/` replaces it
 
 6. **[Add Configuration Section to nestjs-patterns](pending/06-config-section-nestjs-patterns.md)**
    - Priority: Medium | Time: 45 minutes
@@ -77,7 +77,7 @@ Template files for easier project setup:
 
 | Skill | Tasks | Status |
 |-------|-------|--------|
-| ~~claude-md-refactoring~~ | ~~2 tasks~~ | ~~#01 README, #05 Config section~~ (retired; replaced by `plugins/claude-md-review/`) |
+| ~~claude-md-refactoring~~ | ~~2 tasks~~ | ~~#01 README, #05 Config section~~ (retired; replaced by `plugins/instruction-review/`) |
 | ~~git-hooks-setup~~ | ~~2 tasks~~ | ~~#02 README, #08 Config template~~ (merged into `plugins/git/`) |
 | nestjs-patterns | 2 tasks | #03 README, #06 Config section |
 | pull-request-management | 1 task | #04 README |

@@ -1,6 +1,6 @@
 {
-  "name": "claude-md-review",
-  "version": "0.2.0",
+  "name": "instruction-review",
+  "version": "0.2.1",
   "description": "Review a CLAUDE.md for stale, misplaced and noisy instructions, with evidence from git blame, the code and past sessions, then propose exact edits",
   "author": {
     "name": "kimseungbin"

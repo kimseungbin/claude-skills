@@ -1,5 +1,5 @@
 ---
-name: claude-md-review
+name: instruction-review
 description: Review CLAUDE.md files, rules, skills and agent prompts for stale, misplaced and noisy instructions — per-line age and length from git blame, claims checked against the code, cross-layer duplicates and contradictions, past-session corrections, and markup that tells the model nothing — then show the findings as a visual and propose exact edits. Use when asked to review, audit, refactor, slim or clean up CLAUDE.md, or to find what in it is out of date.
 ---
 

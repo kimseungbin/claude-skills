@@ -1,5 +1,5 @@
 /**
- * @file Mechanical checks for the claude-md-review skill: per-line age and length from git blame,
+ * @file Mechanical checks for the instruction-review skill: per-line age and length from git blame,
  * section churn, how many past sessions used each section, multi-sentence lines, markup that carries
  * nothing for the model, stale-prone wording, reference drift, missing paths and symbols, missing npm
  * scripts and size limits.
@@ -355,7 +355,7 @@ const report = {
 	symbols: symbols(),
 }
 
-const outPath = values.out ?? path.join(os.tmpdir(), 'claude-md-review.json')
+const outPath = values.out ?? path.join(os.tmpdir(), 'instruction-review.json')
 fs.writeFileSync(outPath, JSON.stringify(report))
 const m = report.markup
 console.log(
