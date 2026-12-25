@@ -1,6 +1,6 @@
 {
   "name": "session-lessons",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Run a retrospective on a session: collect what went wrong and what worked, and put each lesson in the file that loads it the next time it applies",
   "author": {
     "name": "kimseungbin"

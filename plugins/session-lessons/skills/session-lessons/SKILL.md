@@ -64,3 +64,5 @@ Draw the lessons grouped by destination: one card per file (its path and when it
 ## 5. Draft and apply
 
 For each destination, draft the exact text and where it goes in the file. Show it and wait for the user's yes before editing any instruction file (`CLAUDE.md`, `.claude/rules/*`, a `SKILL.md`), even in auto mode. Apply only what was approved, one file at a time. Then offer to commit the repo's changes; personal files are not committed.
+
+Before showing a draft, search the other instruction files and memory for rules on the same subject. Where one says otherwise, show both and propose which line changes; never leave two rules that disagree.
