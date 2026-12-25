@@ -1,8 +1,8 @@
 {
   "name": "guardrails",
-  "version": "0.1.2",
-  "description": "Find what a repository relies on that can stop being true without anyone noticing (a rule nobody checks, copies kept in step by hand, tests that couldn't catch a break, a failure nobody hears about) and add the check that holds it",
+  "version": "0.2.0",
+  "description": "Find what a repository relies on that can stop being true without anyone noticing (a rule nobody checks, copies kept in step by hand, tests that couldn't catch a break, a failure nobody hears about) and add the check that holds it; decide which tests to write and at what level",
   "author": { "name": "kimseungbin" },
-  "keywords": ["guardrails", "gaps", "testing", "prod-parity", "e2e", "ci"],
+  "keywords": ["guardrails", "gaps", "testing", "test-design", "prod-parity", "e2e", "ci"],
   "skills": "./skills/"
 }

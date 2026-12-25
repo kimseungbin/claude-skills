@@ -25,7 +25,7 @@ Recommend closing or accepting each one, with the reason. Ask one at a time abou
 
 ## 3. Close and prove
 
-Write the test, break the feature on purpose, see it fail, then undo that. A test never seen failing doesn't count.
+Write the test at the level `test-design` gives it, break the feature on purpose, see it fail, then undo that. A test never seen failing doesn't count.
 
 ## 4. Report
 

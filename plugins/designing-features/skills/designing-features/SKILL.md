@@ -40,7 +40,7 @@ Ask about the choices that cost most to change later: what is stored and in what
 
 ## 5. Cut it into steps
 
-Each step ships on its own and leaves the product working. New goes in beside old, and old is removed last. For each step, write what it adds and what proves it works, including a test that would fail without it.
+Each step ships on its own and leaves the product working. New goes in beside old, and old is removed last. For each step, write what it adds and what proves it works, including a test that would fail without it, at the level `test-design` gives it when that's installed.
 
 ## 6. Write it down
 
