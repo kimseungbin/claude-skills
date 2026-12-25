@@ -1,13 +1,15 @@
 ---
 name: session-lessons
-description: Run a retrospective on the current session — collect what went wrong and what worked, turn each into a one-line lesson, and route it to the file that will load it the next time it applies (a rule, a nested CLAUDE.md, a tool description, a doc, a check, a skill, or the user's personal layer), then visualize the result and draft the exact edits. Use when asked "what did we learn", "lessons from this session", "retro", "so we don't repeat this", or at the end of a long session.
+description: Run a retrospective on the current session, or on a past week or branch — collect what went wrong and what worked, turn each into a one-line lesson, and route it to the file that will load it the next time it applies (a rule, a nested CLAUDE.md, a tool description, a doc, a check, a skill, or the user's personal layer), then visualize the result and draft the exact edits. Use when asked "what did we learn", "lessons from this session", "retro", "so we don't repeat this", or at the end of a long session.
 ---
 
 # Session lessons
 
-A lesson is only learned once it sits where the next session will load it. This skill finds the lessons in the current session and puts each one there.
+A lesson is only learned once it sits where the next session will load it. This skill finds the lessons in the sessions it covers and puts each one there.
 
 ## 1. Collect
+
+Ask what to cover, unless the user already said: this session, the past week, or a branch. For a week or a branch, read its commits first, looking for fixes, reverts and files changed again and again. Then read the user's own messages in those sessions' transcripts to find what each correction was about.
 
 Read back through the session for:
 
@@ -26,6 +28,7 @@ Leave out a lesson that:
 
 - happened once and depends on nothing that will recur;
 - a check already enforces (the failure was the check working);
+- the code already follows nearly everywhere: search for it before proposing a rule;
 - the code, a commit message or git history already records.
 
 ## 3. Route
