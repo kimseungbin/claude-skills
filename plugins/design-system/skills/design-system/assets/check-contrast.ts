@@ -113,6 +113,32 @@ const paints = [...readFileSync(new URL("../apps/web/src/ui/homeBackground.ts", 
   neutral: neutral === "true",
 }));
 
+// ADAPT: how a surface that repaints the text tokens (a hero, a band) fills what's on it, in percent of black over its paint.
+const BAND_TINT = { rest: 16, over: 24 };
+
+/**
+ * What's read on such a surface, over every paint it takes: white on the
+ * paint, on a button or tile, and on a button on a tile, at rest and
+ * pressed; and the primary action, its white fill with the paint as its ink.
+ * Give a gradient each of its stops: between two, its light never passes
+ * the lighter one's.
+ */
+function bandPairs(): Pair[] {
+  const { white, black } = LIGHT.color;
+  const tint = (percent: number, over: string) => `color-mix(in srgb, ${black} ${percent}%, ${over})`;
+  return paints.flatMap(({ name, top }) => {
+    const tile = tint(BAND_TINT.rest, top);
+    return [
+      { what: `band(${name}): white on the paint`, fg: white, bg: top, min: TEXT },
+      { what: `band(${name}): white on a button or tile`, fg: white, bg: tile, min: TEXT },
+      { what: `band(${name}): white on one pressed`, fg: white, bg: tint(BAND_TINT.over, top), min: TEXT },
+      { what: `band(${name}): white on a tile's button`, fg: white, bg: tint(BAND_TINT.rest, tile), min: TEXT },
+      { what: `band(${name}): white on a tile's button, pressed`, fg: white, bg: tint(BAND_TINT.over, tile), min: TEXT },
+      { what: `band(${name}): the primary action`, fg: top, bg: white, min: TEXT },
+    ];
+  });
+}
+
 // ADAPT: mirror how your look layer derives its accent.
 /** The accent family look/accent.css.ts makes of a band, in a scheme. */
 function accentOf(band: string, neutral: boolean, scheme: Scheme) {
@@ -185,7 +211,7 @@ const fixed: string[] = [];
 let checked = 0;
 for (const scheme of ["light", "dark"] as const) {
   const page = parse(tokens[scheme].color.page);
-  for (const { what, fg, bg, base, min } of pairs(scheme)) {
+  for (const { what, fg, bg, base, min } of [...pairs(scheme), ...bandPairs()]) {
     const under = base ? over(parse(base), page) : page;
     const ground = over(parse(bg), under);
     const ink = over(parse(fg), ground);
@@ -200,7 +226,7 @@ for (const scheme of ["light", "dark"] as const) {
 if (process.argv.includes("--list")) {
   for (const scheme of ["light", "dark"] as const) {
     const page = parse(tokens[scheme].color.page);
-    for (const { what, fg, bg, base, min } of pairs(scheme)) {
+    for (const { what, fg, bg, base, min } of [...pairs(scheme), ...bandPairs()]) {
       const under = base ? over(parse(base), page) : page;
       const ground = over(parse(bg), under);
       if (ratio(over(parse(fg), ground), ground) < min) console.log(JSON.stringify(`${scheme}: ${what}`) + ",");

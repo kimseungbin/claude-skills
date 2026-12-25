@@ -76,6 +76,8 @@ Show a mockup: header pickers (each runtime look: palette, accent, language), a 
 
 Port a contrast check (`assets/check-contrast.ts`): WCAG AA 4.5:1 for text, 3:1 for control edges and marks, light and dark, over every runtime look, computing color-mix/oklch as the browser does. Today's failures are design decisions: record them as known so only new ones fail, and give the user the grouped list.
 
+Cover every surface that repaints the text tokens (a hero, a band, a dark card), not the page and panels alone: its quiet text, its buttons and tiles at rest and pressed, and a button on a tile, over each paint. A paint tuned so that white just clears 4.5:1 leaves no room for a fainter white or a white-tinted button: set quiet text apart by size and weight, and tint toward black.
+
 ## 11. Docs and instruction files
 
 A design doc (principles, layers, tokens by meaning, parts, escape hatches, checks). Changes to the project's instruction files (CLAUDE.md, rules) are shown as exact text and wait for the user's yes.

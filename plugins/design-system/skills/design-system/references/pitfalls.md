@@ -41,6 +41,9 @@ Met while rebuilding a production app this way. Read before commit 3 and when e2
 - **Contrast checks find real debt** in the old palette (white on light fills, placeholder and separator contrast): record it as known, don't block the migration on it.
 - **A near-miss part pushes a feature to copy it.** A badge 6px too tall for a line, a tone class that also fills, an avatar one size off: the feature writes its own, and every value lint passes. Add the variant to the package.
 - **A status named for the worker's side reads wrong to the next person.** A done-coloured "resolved" that still waits on the requester's check makes the real end look like a step back. The label, colour and shape follow whose turn it is.
+- **A look's surface variable leaks into a surface with its own ink.** A card reads `var(--surface-bg, <panel>)`, and a band turns text white and repaints the panel token; a look that sets `--surface-bg` still wins, and the card is white on white. Reset the look's variables on that surface, and test a card on it under every look.
+- **An inline custom property beats a look's stylesheet rule on the same element.** The look's rule needs `!important`, or the value belongs in the stylesheet.
+- **A position measured while a placeholder shows goes stale when it leaves.** `ResizeObserver` reports a change of size, not a move: a skeleton leaving above an element moves it without resizing it. Measure again when the placeholder goes.
 
 ## Process
 

@@ -34,8 +34,12 @@ const tally = (re, filter) => {
   for (const f of files.filter(filter)) for (const x of fs.readFileSync(f, "utf8").match(re) ?? []) m.set(x, (m.get(x) ?? 0) + 1);
   return [...m].sort((a, b) => b[1] - a[1]);
 };
-const isCss = (f) => /\.s?css$/.test(f);
-const isCode = (f) => /\.[jt]sx?$/.test(f);
+// A stylesheet written in TypeScript (vanilla-extract's `*.css.ts`) is one too, so an app already rebuilt that way isn't read as having none.
+const isCssInTs = (f) => /\.css\.[jt]s$/.test(f);
+const isCss = (f) => /\.s?css$/.test(f) || isCssInTs(f);
+const isCode = (f) => /\.[jt]sx?$/.test(f) && !isCssInTs(f);
+/** Lengths written as bare numbers, which CSS in TypeScript reads as px (`height: 36`). */
+const BARE_PX = /\b(?:(?:min|max)?(?:[wW]idth|[hH]eight|(?:Inline|Block)Size)|(?:padding|margin|inset)\w*|(?:row|column)?[gG]ap|top|right|bottom|left|fontSize|border(?:\w*)Radius|outlineOffset)["']?\s*:\s*-?[1-9][\d.]*(?=\s*[,}\n])/g;
 // Sample data draws colours on purpose (a chart's series, a mock avatar); counted apart from the leaks.
 const isSample = (f) => /(^|[\\/])(mocks?|fixtures?|__fixtures__|tests?|__tests__|stories)[\\/]|\.(test|spec|stories)\.[jt]sx?$/.test(f);
 const HEX = /#[0-9a-fA-F]{3,8}\b/g;
@@ -46,7 +50,7 @@ const rows = [
   ["hex colors in mocks, fixtures and tests", count(HEX, (f) => isCode(f) && isSample(f))],
   ["hex colors in CSS", count(HEX, isCss)],
   ["rgb/hsl/oklch literals", count(FN, () => true)],
-  ["px values in CSS", count(/\b\d+(?:\.\d+)?px\b/g, isCss)],
+  ["px values in CSS", count(/\b\d+(?:\.\d+)?px\b/g, isCss) + count(BARE_PX, isCssInTs)],
   ["inline style={{…}}", count(/style=\{\{/g, isCode)],
   ["CSS files", files.filter(isCss).length],
   ["component files", files.filter((f) => /\.[jt]sx$/.test(f)).length],
@@ -61,7 +65,7 @@ const show = (title, entries, n = 10) => {
 show("Easing curves", tally(/cubic-bezier\([^)]*\)/g, () => true));
 show("Durations", tally(/\b\d+m?s\b(?=[\s;,"'`)])/g, isCss));
 show("z-index values", tally(/z-?[iI]ndex:\s*-?\d+/g, () => true));
-show("Font sizes in CSS", tally(/font-size:\s*[^;]+/g, isCss));
+show("Font sizes in CSS", tally(/font-size:\s*[^;]+|\bfontSize:\s*(?:"[^"]*"|'[^']*'|`[^`]*`|[^,}\n]+)/g, isCss));
 show("CSS variables read", tally(/var\(--[\w-]+/g, () => true), 25);
 
 /**

@@ -56,6 +56,10 @@ When the system is built and the question is one feature's diff, skip the phases
 - Each opt-out prop (`shortcut={null}`) against the rule that requires it. A rule mostly opted out of is a decision for the user, not a fix.
 - Each token used outside its scale, such as a spacing token as a size.
 - Meaning written in a comment ("only this level takes a colour"): name it with the part that already means it.
+- Each text color the feature puts on a colored or see-through surface, measured on that surface in every look. A check that covers only the page and panel tokens passes whatever a hero, a band or a tile does.
+- Each component name the feature exports, against the names already in use: two parts with one name get mixed up.
+
+Then look at it running: every state the feature has, on the narrowest phone, a usual phone and a PC, in the longest language, under every look a person can pick. The diff alone doesn't show a label that wraps onto a row of its own, a card that takes a look's white panel under the feature's white text, or a countdown that reads "0 days left".
 
 Draw each finding beside the package part it maps to, and fix them one at a time with the user's yes.
 
